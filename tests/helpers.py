@@ -19,6 +19,11 @@ def item_anchor(uid: str) -> str:
     return f"doorstop-item-{uid}"
 
 
+def heading_anchor(uid: str, slug: str) -> str:
+    """Anchor of a heading inside the text of item ``uid``, ``slug`` being the GitHub style heading slug."""
+    return f"{item_anchor(uid)}-{slug}"
+
+
 def document_anchor(prefix: str) -> str:
     return f"doorstop-doc-{prefix}"
 
