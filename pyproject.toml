@@ -65,9 +65,12 @@ type = [
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.pytest]
+testpaths = ["tests"]
+
 [tool.tox]
 requires = ["tox>=4", "tox-uv-bare>=1"]
-env_list = [{ product = [["3.13", "3.14", "3.15"], ["test", "type"]] }, "style", "security"]
+env_list = [{ product = [["3.13", "3.14", "3.15"], ["test", "type"]] }, "style", "security", "docs"]
 
 [tool.tox.env_run_base]
 runner = "uv-venv-lock-runner"
@@ -85,6 +88,22 @@ runner = "uv-venv-lock-runner"
 description = "run style checking via ruff"
 dependency_groups = ["style"]
 commands = [["ruff", "check", "{posargs:src}"], ["check-dependencies", "--verbose", "{posargs:src}"]]
+
+[tool.tox.env.docs]
+runner = "uv-venv-lock-runner"
+description = "build the documentation, treating warnings as errors"
+commands = [
+  [
+    "sphinx-build",
+    "--fail-on-warning",
+    "--keep-going",
+    "--fresh-env",
+    "--builder",
+    "html",
+    "docs/source",
+    "{env_tmp_dir}/html",
+  ],
+]
 
 [tool.tox.env.security]
 runner = "uv-venv-lock-runner"
