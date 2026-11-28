@@ -8,6 +8,22 @@ from sphinx.config import Config
 pytest_plugins = ("sphinx.testing.fixtures",)
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        "future(reason=None): test for a feature that is not implemented yet. It is expected to fail, but passing "
+        "(e.g. by accident) is not an error.",
+    )
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Treat tests marked as ``future`` as non-strict expected failures."""
+    for item in items:
+        if (marker := item.get_closest_marker("future")) is not None:
+            reason = marker.kwargs.get("reason") or "feature not implemented yet"
+            item.add_marker(pytest.mark.xfail(reason=f"future: {reason}", strict=False))
+
+
 @pytest.fixture(scope="session")
 def rootdir() -> Path:
     """Directory containing the test roots (``test-<name>`` sample projects) for ``@pytest.mark.sphinx``."""
