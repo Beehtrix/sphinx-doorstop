@@ -76,11 +76,11 @@ env_list = [{ product = [["3.13", "3.14", "3.15"], ["test", "type"]] }, "style",
 runner = "uv-venv-lock-runner"
 dependency_groups = [
   { replace = "if", condition = "factor.test", then = "test", extend = true },
-  { replace = "if", condition = "factor.type", then = "type", extend = true },
+  { replace = "if", condition = "factor.type", then = ["type", "test"], extend = true },
 ]
 commands = [
   { replace = "if", condition = "factor.test", then = [["pytest"]], extend = true },
-  { replace = "if", condition = "factor.type", then = [["ty", "check", "{posargs:src}"]], extend = true },
+  { replace = "if", condition = "factor.type", then = [["ty", "check", { replace = "posargs", default = ["src", "tests"], extend = true }]], extend = true },
 ]
 
 [tool.tox.env.style]

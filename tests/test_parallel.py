@@ -3,7 +3,7 @@
 import copy
 
 import pytest
-from helpers import item_anchor, link_anchors
+from helpers import doorstop_domain, item_anchor, link_anchors
 from sphinx.testing.util import SphinxTestApp
 from sphinx.util.parallel import parallel_available
 
@@ -16,12 +16,12 @@ def test_domain_data_can_be_merged_when_parallel_read_is_allowed(app: SphinxTest
     if not app.is_parallel_allowed("read"):
         pytest.skip("Extension does not declare parallel read safety")
 
-    domain = app.env.get_domain("doorstop")
+    domain = doorstop_domain(app)
     # Simulate the data a sub process would return after reading the 'requirements' document
     subprocess_data = {key: copy.copy(value) for key, value in domain.data.items()}
     domain.clear_doc("requirements")
 
-    domain.merge_domaindata(["requirements"], subprocess_data)
+    domain.merge_domaindata({"requirements"}, subprocess_data)
 
     assert sorted(item.uid for item in domain.get_items()) == ["REQ001", "REQ002"]
     assert [doc.prefix for doc in domain.get_documents()] == ["REQ"]

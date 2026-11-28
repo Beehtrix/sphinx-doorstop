@@ -1,10 +1,18 @@
 """Helpers to inspect the result of a Sphinx test build."""
 
+import posixpath
 import re
 from collections import Counter
+from typing import cast
 
 from docutils import nodes
 from sphinx.testing.util import SphinxTestApp
+
+from sphinx_doorstop.domain import SphinxDoorstopDomain
+
+
+def doorstop_domain(app: SphinxTestApp) -> SphinxDoorstopDomain:
+    return cast("SphinxDoorstopDomain", app.env.get_domain("doorstop"))
 
 
 def item_anchor(uid: str) -> str:
@@ -25,7 +33,9 @@ def find_section(doctree: nodes.Node, anchor: str) -> nodes.section:
 
 
 def section_title(section: nodes.section) -> str:
-    return section.next_node(nodes.title).astext()
+    title = section.next_node(nodes.title)
+    assert title is not None, f"Section {section['ids']} has no title"
+    return title.astext()
 
 
 def section_fields(section: nodes.section) -> dict[str, str]:
@@ -45,7 +55,7 @@ def link_anchors(app: SphinxTestApp, docname: str) -> set[str]:
             anchors.add(f"{docname}#{reference['refid']}")
         elif "#" in reference.get("refuri", ""):
             page, anchor = reference["refuri"].split("#", 1)
-            anchors.add(f"{page.removesuffix(app.builder.out_suffix)}#{anchor}")
+            anchors.add(f"{posixpath.splitext(page)[0]}#{anchor}")
     return anchors
 
 

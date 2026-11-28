@@ -4,6 +4,7 @@ import pytest
 from docutils import nodes
 from helpers import (
     document_anchor,
+    doorstop_domain,
     duplicate_html_ids,
     find_section,
     item_anchor,
@@ -63,7 +64,7 @@ def test_missing_published_attribute_is_omitted(doctree) -> None:
 
 def test_items_and_documents_are_registered_in_domain(app: SphinxTestApp) -> None:
     app.build()
-    domain = app.env.get_domain("doorstop")
+    domain = doorstop_domain(app)
 
     assert [doc.prefix for doc in domain.get_documents()] == ["REQ"]
     assert sorted(item.uid for item in domain.get_items()) == ["REQ001", "REQ002", "REQ003"]
