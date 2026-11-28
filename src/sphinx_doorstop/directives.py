@@ -186,23 +186,28 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         document_level_section += title_node
         document_level_section += target_node
 
-        # Create a list of sections for all active items, not yet nested based on depth (Doorstop does not return
-        # inactive items in this list)
-        item_sections = [
-            (
-                item.depth - 1,
-                self.create_item_section(item, domain, markdown_parser),
-            )
-            for item in doc.items
+        # Nest every active item (Doorstop does not return inactive items) in the closest preceding item with a
+        # smaller depth, or in the document section if there is none. The stack holds the open sections by depth.
+        open_sections: list[tuple[int, str, nodes.section]] = [
+            (0, f"document {doc.prefix}", document_level_section)
         ]
+        previous_depth = 0
+        for item in doc.items:
+            item_section = self.create_item_section(item, domain, markdown_parser)
 
-        for depth, item_section in item_sections:
-            last_section_of_current_level = document_level_section
-            for _ in range(depth):
-                last_section_of_current_level = last_section_of_current_level.children[
-                    -1
-                ]
-            last_section_of_current_level += item_section
+            while open_sections[-1][0] >= item.depth:
+                open_sections.pop()
+            _, parent_name, parent_section = open_sections[-1]
+
+            if item.depth > previous_depth + 1:
+                logger.info(
+                    f"Doorstop item {item.uid} (level {item.level}) skips a level, it is nested in {parent_name} "
+                    f"[{item.path}]"
+                )
+
+            parent_section += item_section
+            open_sections.append((item.depth, f"item {item.uid}", item_section))
+            previous_depth = item.depth
 
         return document_level_section
 
