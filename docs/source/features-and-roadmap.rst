@@ -29,3 +29,9 @@ Features and roadmap
       - ☐ Todo
     * - Allow parallel builds (implement domain data merge)
       - ☐ Todo
+    * - Optionally validate the Doorstop tree before the build (configuration
+        value)
+      - ☐ Todo
+    * - Reference headings inside items with anchors, e.g.
+        ``[rationale](REQ002.md#rationale)``
+      - ☐ Todo
