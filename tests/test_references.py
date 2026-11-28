@@ -33,12 +33,26 @@ def test_any_role_resolves_item(app: SphinxTestApp) -> None:
     assert f"requirements#{item_anchor('REQ002')}" in link_anchors(app, "usage")
 
 
+# Links in the text of REQ001: to an item in the same document, and to an item in another document directory
+MARKDOWN_LINKS = [
+    pytest.param("REQ002.md", "REQ002", id="same-document"),
+    pytest.param("../oth/OTH001.md", "OTH001", id="other-document"),
+]
+
+
+@pytest.mark.parametrize(("link", "uid"), MARKDOWN_LINKS)
 @pytest.mark.parametrize("parser", PARSERS)
-def test_markdown_link_between_items_resolves(app: SphinxTestApp, warning, parser: str) -> None:
+def test_markdown_link_between_items_resolves(app: SphinxTestApp, warning, parser: str, link: str, uid: str) -> None:
     app.build()
 
-    assert f"requirements#{item_anchor('REQ002')}" in link_anchors(app, "requirements")
-    assert 'Unknown target name: "REQ002.md"' not in warning.getvalue()
+    assert f"requirements#{item_anchor(uid)}" in link_anchors(app, "requirements")
+    assert f'Unknown target name: "{link}"' not in warning.getvalue()
+
+
+@pytest.mark.sphinx(testroot="unknown-references")
+def test_domain_role_warns_for_unknown_target(app: SphinxTestApp, warning) -> None:
+    app.build()
+    assert "REQ999" in warning.getvalue()
 
 
 @pytest.mark.sphinx(confoverrides={"extensions": ["sphinx_doorstop", "myst_parser"]})

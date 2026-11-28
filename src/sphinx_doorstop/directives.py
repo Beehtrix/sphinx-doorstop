@@ -7,12 +7,13 @@ from docutils.parsers.rst import directives
 from doorstop import build
 from myst_parser.parsers.docutils_ import Parser
 from myst_parser.parsers.sphinx_ import MystParser
+from sphinx import addnodes
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective, new_document
 
 from sphinx_doorstop.exceptions import SphinxDoorstopError
 from sphinx_doorstop.models import SphinxDoorstopDocument, SphinxDoorstopItem
-from sphinx_doorstop.utils import get_document_title
+from sphinx_doorstop.utils import doorstop_target_name, get_document_title
 
 if TYPE_CHECKING:
     from sphinx.environment import BuildEnvironment
@@ -52,6 +53,11 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             ) from e
 
         add_doorstop_files_to_sphinx_rebuild_dependencies(doc, self.env)
+
+        # All UIDs and prefixes in the tree, used to recognise Markdown links to other items
+        self.doorstop_targets = {document.prefix for document in tree} | {
+            str(item.uid) for document in tree for item in document
+        }
 
         sphinx_doorstop_document = SphinxDoorstopDocument(
             prefix=doc.prefix,
@@ -119,6 +125,35 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
                     fields += field
         return fields
 
+    def convert_item_links_to_cross_references(self, docutils_doc: nodes.document) -> None:
+        """
+        Convert Markdown links to other Doorstop items or documents (e.g. ``[REQ002](REQ002.md)``) into
+        cross-references to the doorstop domain.
+
+        The MyST docutils parser turns links without a URL scheme into references by name, which docutils can only
+        resolve within the item itself. The MyST Sphinx parser creates cross-references itself, so this leaves those
+        untouched. Links that do not point to a known UID or prefix are left as they are as well.
+        """
+        for reference in list(docutils_doc.findall(nodes.reference)):
+            refname = reference.get("refname")
+            if refname is None:
+                continue
+            target = doorstop_target_name(refname)
+            if target not in self.doorstop_targets:
+                continue
+
+            cross_reference = addnodes.pending_xref(
+                "",
+                nodes.inline("", "", *(child.deepcopy() for child in reference.children)),
+                refdomain="doorstop",
+                reftype="ref",
+                reftarget=target,
+                refexplicit=True,
+                refwarn=True,
+                refdoc=self.env.current_document.docname,
+            )
+            reference.replace_self(cross_reference)
+
     def create_item_section(
         self,
         item: doorstop.Item,
@@ -156,6 +191,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         )
 
         markdown_parser.parse(doorstop_item.source.text, docutils_doc)
+        self.convert_item_links_to_cross_references(docutils_doc)
 
         # Add all parsed nodes from the markdown contents directly to the section
         for child in docutils_doc.children:

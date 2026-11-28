@@ -7,6 +7,7 @@ from sphinx.util.nodes import make_refnode
 
 from sphinx_doorstop.directives import SphinxDoorstopDocumentDirective
 from sphinx_doorstop.models import SphinxDoorstopDocument, SphinxDoorstopItem
+from sphinx_doorstop.utils import doorstop_target_name
 
 if TYPE_CHECKING:
     from sphinx.util.typing import RoleFunction
@@ -16,7 +17,10 @@ class SphinxDoorstopDomain(Domain):
     name = "doorstop"
     label = "Doorstop"
     roles: ClassVar[dict[str, "RoleFunction"]] = {
-        "ref": XRefRole(),
+        "ref": XRefRole(warn_dangling=True),
+    }
+    dangling_warnings: ClassVar[dict[str, str]] = {
+        "ref": "Doorstop item or document %(target)s not found",
     }
     directives: ClassVar[dict[str, type[Directive]]] = {
         "document": SphinxDoorstopDocumentDirective
@@ -31,11 +35,26 @@ class SphinxDoorstopDomain(Domain):
 
     data_version = 0
 
-    def resolve_any_xref(self, env, fromdocname, builder, target, node, contnode):
-        target = target.removesuffix(".md").removesuffix(".MD")
-        matches = [doc for doc in self.get_documents() if doc.prefix == target] + [
-            item for item in self.get_items() if item.uid == target
+    def find_targets(
+        self, target: str
+    ) -> list[SphinxDoorstopDocument | SphinxDoorstopItem]:
+        """Return the documents and items that ``target`` (a UID, prefix or path to an item file) refers to."""
+        name = doorstop_target_name(target)
+        return [doc for doc in self.get_documents() if doc.prefix == name] + [
+            item for item in self.get_items() if item.uid == name
         ]
+
+    def resolve_xref(self, env, fromdocname, builder, typ, target, node, contnode):
+        matches = self.find_targets(target)
+        if not matches:
+            return None
+        match = matches[0]
+        return make_refnode(
+            builder, fromdocname, match.sphinx_doc_name, match.anchor, contnode, target
+        )
+
+    def resolve_any_xref(self, env, fromdocname, builder, target, node, contnode):
+        matches = self.find_targets(target)
 
         return [
             (
