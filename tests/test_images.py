@@ -1,10 +1,15 @@
 """Images from the Doorstop item assets, included from pages at different directory depths."""
 
 import re
+import sys
+from pathlib import Path
 
 import pytest
+from docutils import nodes
 from helpers import item_anchor
 from sphinx.testing.util import SphinxTestApp
+
+from sphinx_doorstop.directives import doorstop_document_relative_path_to_page_relative_path
 
 pytestmark = pytest.mark.sphinx("html", testroot="images", freshenv=True)
 
@@ -56,3 +61,23 @@ def test_image_is_copied_and_referenced(app: SphinxTestApp, docname: str, image:
 
     assert (app.outdir / "_images" / image).is_file()
     assert f'src="{src}"' in html
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        pytest.param("https://example.com/image.png", id="url"),
+        pytest.param("data:image/png;base64,iVBORw0KGgo=", id="data-uri"),
+    ],
+)
+def test_non_file_uris_are_unchanged(tmp_path: Path, uri: str) -> None:
+    img = nodes.image(uri=uri)
+    assert doorstop_document_relative_path_to_page_relative_path(img, tmp_path / "design", tmp_path) == uri
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Drives only exist on Windows")
+def test_image_on_other_drive_gets_absolute_path(tmp_path: Path) -> None:
+    other_drive = "Z:" if not str(tmp_path).upper().startswith("Z:") else "Y:"
+    img = nodes.image(uri="./assets/image.png")
+    uri = doorstop_document_relative_path_to_page_relative_path(img, tmp_path / "design", Path(f"{other_drive}/docs"))
+    assert uri == (tmp_path / "design" / "assets" / "image.png").resolve().as_posix()

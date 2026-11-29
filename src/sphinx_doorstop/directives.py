@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -198,9 +199,10 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             section += child
 
         # Update the URI for all included images that use the assets directory
+        page_dir = self.env.doc2path(self.env.docname).parent
         for img in section.findall(nodes.image):
-            img["uri"] = doorstop_document_relative_path_to_source_relative_path(
-                img, Path(item.document.path), self.env.srcdir
+            img["uri"] = doorstop_document_relative_path_to_page_relative_path(
+                img, Path(item.document.path), page_dir
             )
 
         return section
@@ -287,12 +289,21 @@ def add_doorstop_files_to_sphinx_rebuild_dependencies(
         env.note_dependency(item.path)
 
 
-def doorstop_document_relative_path_to_source_relative_path(
-    img: nodes.image, doc_path: Path, source_path: Path
+def doorstop_document_relative_path_to_page_relative_path(
+    img: nodes.image, doc_dir: Path, page_dir: Path
 ) -> str:
+    """Convert an image URI relative to the Doorstop document into a URI relative to the current page.
+
+    Sphinx resolves relative image URIs against the directory of the page that contains them. URLs and ``data:``
+    URIs are returned unchanged. If no relative path exists (the Doorstop tree is on another Windows drive), the
+    absolute path is returned, which Sphinx also accepts.
+    """
     asset_uri = img["uri"]
 
-    if "://" in asset_uri:
+    if "://" in asset_uri or asset_uri.startswith("data:"):
         return asset_uri
-    absolute_asset_path = (doc_path / Path(asset_uri)).resolve()
-    return absolute_asset_path.relative_to(source_path, walk_up=True).as_posix()
+    absolute_asset_path = (doc_dir / Path(asset_uri)).resolve()
+    try:
+        return Path(os.path.relpath(absolute_asset_path, page_dir.resolve())).as_posix()
+    except ValueError:
+        return absolute_asset_path.as_posix()
