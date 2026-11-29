@@ -1,5 +1,3 @@
-"""
-This module provides the package version number.
-"""
+"""Package version number."""
 
 __version__ = "0.0.2"

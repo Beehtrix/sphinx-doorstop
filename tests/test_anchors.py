@@ -38,11 +38,25 @@ PARSERS = [
 # Headings in item text: page, item, slug, title and the slug of the parent heading (None: the item itself)
 HEADINGS = [
     pytest.param("requirements", "REQ002", "rationale", "Rationale", None, id="heading"),
-    pytest.param("requirements", "REQ002", "deeper-details", "Deeper details", "rationale", id="nested-heading"),
+    pytest.param(
+        "requirements",
+        "REQ002",
+        "deeper-details",
+        "Deeper details",
+        "rationale",
+        id="nested-heading",
+    ),
     pytest.param("requirements", "REQ002", "whats-new", "What's new?", None, id="punctuation"),
     pytest.param("requirements", "REQ002", "notes", "Notes", None, id="repeated-heading-first"),
     pytest.param("requirements", "REQ002", "notes-1", "Notes", None, id="repeated-heading-second"),
-    pytest.param("requirements", "REQ003", "rationale", "Rationale", None, id="same-text-in-other-item"),
+    pytest.param(
+        "requirements",
+        "REQ003",
+        "rationale",
+        "Rationale",
+        None,
+        id="same-text-in-other-item",
+    ),
     pytest.param("other", "OTH001", "rationale", "Rationale", None, id="other-page"),
 ]
 
@@ -66,7 +80,12 @@ ROLES = [
 @FUTURE
 @pytest.mark.parametrize(("docname", "uid", "slug", "title", "parent_slug"), HEADINGS)
 def test_heading_anchor_is_scoped_to_item(
-    app: SphinxTestApp, docname: str, uid: str, slug: str, title: str, parent_slug: str | None
+    app: SphinxTestApp,
+    docname: str,
+    uid: str,
+    slug: str,
+    title: str,
+    parent_slug: str | None,
 ) -> None:
     app.build()
     doctree: nodes.document = app.env.get_doctree(docname)

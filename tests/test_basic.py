@@ -67,7 +67,11 @@ def test_items_and_documents_are_registered_in_domain(app: SphinxTestApp) -> Non
     domain = doorstop_domain(app)
 
     assert [doc.prefix for doc in domain.get_documents()] == ["REQ"]
-    assert sorted(item.uid for item in domain.get_items()) == ["REQ001", "REQ002", "REQ003"]
+    assert sorted(item.uid for item in domain.get_items()) == [
+        "REQ001",
+        "REQ002",
+        "REQ003",
+    ]
 
 
 def test_html_ids_are_unique(app: SphinxTestApp) -> None:

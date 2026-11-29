@@ -10,7 +10,9 @@ from sphinx.util.parallel import parallel_available
 pytestmark = pytest.mark.sphinx("html", testroot="references", freshenv=True)
 
 
-def test_domain_data_can_be_merged_when_parallel_read_is_allowed(app: SphinxTestApp) -> None:
+def test_domain_data_can_be_merged_when_parallel_read_is_allowed(
+    app: SphinxTestApp,
+) -> None:
     """Platform independent check: Sphinx calls ``merge_domaindata`` after every parallel read."""
     app.build()
     if not app.is_parallel_allowed("read"):

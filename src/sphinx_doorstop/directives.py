@@ -1,6 +1,8 @@
+"""The ``doorstop:document`` directive, which includes a Doorstop document in a Sphinx page."""
+
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, override
 
 import doorstop
 from docutils import nodes
@@ -25,6 +27,12 @@ logger = logging.getLogger(__name__)
 
 
 class SphinxDoorstopDocumentDirective(SphinxDirective):
+    """Include a Doorstop document, with all its active items, as a section in the current Sphinx page.
+
+    The only argument is the prefix of the Doorstop document. With the ``numbered`` option, item titles start
+    with the item level.
+    """
+
     required_arguments = 1
     has_content = False
 
@@ -32,8 +40,8 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         "numbered": directives.flag,
     }
 
+    @override
     def run(self) -> list[nodes.Node]:
-
         doorstop_root = (Path(self.env.srcdir) / self.config["doorstop_root"]).resolve()
         doc_name = self.arguments[0]
 
@@ -41,17 +49,13 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         try:
             tree = build(root=doorstop_root)
         except doorstop.common.DoorstopError as e:
-            raise SphinxDoorstopError(
-                f"Failed to build doorstop tree in {doorstop_root}"
-            ) from e
+            raise SphinxDoorstopError(f"Failed to build doorstop tree in {doorstop_root}") from e
 
         # Try to find the specified document in the tree, but raise an error when it is not found
         try:
             doc = tree.find_document(doc_name)
         except doorstop.common.DoorstopError as e:
-            raise SphinxDoorstopError(
-                f"Doorstop document {doc_name} not found in {doorstop_root}"
-            ) from e
+            raise SphinxDoorstopError(f"Doorstop document {doc_name} not found in {doorstop_root}") from e
 
         add_doorstop_files_to_sphinx_rebuild_dependencies(doc, self.env)
 
@@ -78,16 +82,24 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         else:
             markdown_parser = Parser()
 
-        return [
-            self.create_document_section(
-                sphinx_doorstop_document, domain, markdown_parser
-            )
-        ]
+        return [self.create_document_section(sphinx_doorstop_document, domain, markdown_parser)]
 
     @staticmethod
-    def add_default_attributes_to_field_list(
-        item: doorstop.Item, fields: nodes.field_list
-    ) -> nodes.field_list:
+    def add_default_attributes_to_field_list(item: doorstop.Item, fields: nodes.field_list) -> nodes.field_list:
+        """Add the default Doorstop attributes of an item (UID and review stamp) to a field list.
+
+        Parameters
+        ----------
+        item
+            Doorstop item to take the attributes from.
+        fields
+            Field list to add the attributes to. Attributes without a value are skipped.
+
+        Returns
+        -------
+        fields
+            The same field list, with the attributes added.
+        """
         for name, value in [
             ("UID", item.uid),
             ("Reviewed", item.reviewed),
@@ -110,6 +122,22 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         fields: nodes.field_list,
         name_map: dict[str, str] | None,
     ) -> nodes.field_list:
+        """Add the custom attributes that the Doorstop document publishes to a field list.
+
+        Parameters
+        ----------
+        item
+            Doorstop item to take the attributes from.
+        fields
+            Field list to add the attributes to. Attributes without a value are skipped.
+        name_map
+            Value of :confval:`doorstop_custom_attribute_name_map`, see :func:`format_custom_attribute_name`.
+
+        Returns
+        -------
+        fields
+            The same field list, with the attributes added.
+        """
         if item.document._attribute_publish is not None:
             for name in item.document._attribute_publish:
                 if (value := item.attribute(name)) is not None:
@@ -127,13 +155,17 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         return fields
 
     def convert_item_links_to_cross_references(self, docutils_doc: nodes.document) -> None:
-        """
-        Convert Markdown links to other Doorstop items or documents (e.g. ``[REQ002](REQ002.md)``) into
-        cross-references to the doorstop domain.
+        """Convert Markdown links to other Doorstop items or documents into ``doorstop`` cross-references.
 
-        The MyST docutils parser turns links without a URL scheme into references by name, which docutils can only
-        resolve within the item itself. The MyST Sphinx parser creates cross-references itself, so this leaves those
-        untouched. Links that do not point to a known UID or prefix are left as they are as well.
+        For example ``[REQ002](REQ002.md)``. The MyST docutils parser turns links without a URL scheme into
+        references by name, which docutils can only resolve within the item itself. The MyST Sphinx parser creates
+        cross-references itself, so this leaves those untouched. Links that do not point to a known UID or prefix
+        are left as they are as well.
+
+        Parameters
+        ----------
+        docutils_doc
+            Docutils document that the text of one item was parsed into. Changed in place.
         """
         for reference in list(docutils_doc.findall(nodes.reference)):
             refname = reference.get("refname")
@@ -161,6 +193,24 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         domain: "SphinxDoorstopDomain",
         markdown_parser: MystParser | Parser,
     ) -> nodes.section:
+        """Create the section of one Doorstop item and register the item in the domain.
+
+        The section holds the item title, its attributes as a field list, and its Markdown text.
+
+        Parameters
+        ----------
+        item
+            Doorstop item to create the section for.
+        domain
+            Doorstop domain to register the item in, so it can be referenced.
+        markdown_parser
+            Parser for the item text.
+
+        Returns
+        -------
+        section
+            The item section, without the sections of child items.
+        """
         doorstop_item = SphinxDoorstopItem(
             uid=str(item.uid),
             sphinx_doc_name=self.env.current_document.docname,
@@ -201,9 +251,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         # Update the URI for all included images that use the assets directory
         page_dir = self.env.doc2path(self.env.docname).parent
         for img in section.findall(nodes.image):
-            img["uri"] = doorstop_document_relative_path_to_page_relative_path(
-                img, Path(item.document.path), page_dir
-            )
+            img["uri"] = doorstop_document_relative_path_to_page_relative_path(img, Path(item.document.path), page_dir)
 
         return section
 
@@ -213,10 +261,24 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         domain: "SphinxDoorstopDomain",
         markdown_parser: MystParser | Parser,
     ) -> nodes.section:
+        """Create the section of a Doorstop document, with the sections of its items nested by level.
+
+        Parameters
+        ----------
+        sphinx_doorstop_document
+            Doorstop document to create the section for, already registered in the domain.
+        domain
+            Doorstop domain to register the items in.
+        markdown_parser
+            Parser for the item text.
+
+        Returns
+        -------
+        section
+            The document section.
+        """
         doc = sphinx_doorstop_document.source
-        document_level_section = nodes.section(
-            ids=[sphinx_doorstop_document.anchor], names=[doc.prefix]
-        )
+        document_level_section = nodes.section(ids=[sphinx_doorstop_document.anchor], names=[doc.prefix])
         document_title = get_document_title(doc)
         target_node = nodes.target("", "", ids=[sphinx_doorstop_document.anchor])
         title_node = nodes.title(document_title, document_title)
@@ -226,9 +288,7 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
 
         # Nest every active item (Doorstop does not return inactive items) in the closest preceding item with a
         # smaller depth, or in the document section if there is none. The stack holds the open sections by depth.
-        open_sections: list[tuple[int, str, nodes.section]] = [
-            (0, f"document {doc.prefix}", document_level_section)
-        ]
+        open_sections: list[tuple[int, str, nodes.section]] = [(0, f"document {doc.prefix}", document_level_section)]
         previous_depth = 0
         for item in doc.items:
             item_section = self.create_item_section(item, domain, markdown_parser)
@@ -251,13 +311,37 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
 
 
 def default_custom_attribute_formatter(name: str) -> str:
+    """Format a custom attribute name by replacing ``_`` and ``-`` by spaces and capitalizing it.
+
+    Parameters
+    ----------
+    name
+        Attribute name as used in the Doorstop item files, e.g. ``invented-by``.
+
+    Returns
+    -------
+    formatted_name
+        The formatted name, e.g. ``Invented by``.
+    """
     return name.replace("_", " ").replace("-", " ").capitalize()
 
 
 def format_custom_attribute_name(name: str, name_map: dict[str, str] | None) -> str:
-    """
-    This function will format a custom attribute name for publishing in the Sphinx build. The ``name_map`` argument is
-    the value that the user supplied for :confval:`doorstop_custom_attribute_formatter`.
+    """Format a custom attribute name for publishing in the Sphinx build.
+
+    Parameters
+    ----------
+    name
+        Attribute name as used in the Doorstop item files.
+    name_map
+        Value of :confval:`doorstop_custom_attribute_name_map`. ``None`` uses
+        :func:`default_custom_attribute_formatter`, ``{}`` keeps the name as is, and a dictionary maps names to
+        published names (falling back to the default formatter, with a warning, for names it does not contain).
+
+    Returns
+    -------
+    formatted_name
+        The name to publish.
     """
     if name_map is None:
         return default_custom_attribute_formatter(name)
@@ -271,16 +355,20 @@ def format_custom_attribute_name(name: str, name_map: dict[str, str] | None) -> 
         )
         return default_custom_attribute_formatter(name)
     else:
-        logger.warning(
-            "Invalid custom attribute formatter, using the default formatter."
-        )
+        logger.warning("Invalid custom attribute formatter, using the default formatter.")
         return default_custom_attribute_formatter(name)
 
 
-def add_doorstop_files_to_sphinx_rebuild_dependencies(
-    doc: doorstop.Document, env: "BuildEnvironment"
-):
-    # Add the document config file to the document dependencies
+def add_doorstop_files_to_sphinx_rebuild_dependencies(doc: doorstop.Document, env: "BuildEnvironment"):
+    """Make Sphinx rebuild the current page when the Doorstop document config or one of its item files changes.
+
+    Parameters
+    ----------
+    doc
+        Doorstop document included in the current page.
+    env
+        Sphinx build environment, of which the current page is the page being read.
+    """
     env.note_dependency(doc.config)
 
     # Also add all items to the document dependencies. Use `_iter()` instead of `items` to also include inactive items.
@@ -289,14 +377,31 @@ def add_doorstop_files_to_sphinx_rebuild_dependencies(
         env.note_dependency(item.path)
 
 
-def doorstop_document_relative_path_to_page_relative_path(
-    img: nodes.image, doc_dir: Path, page_dir: Path
-) -> str:
+def doorstop_document_relative_path_to_page_relative_path(img: nodes.image, doc_dir: Path, page_dir: Path) -> str:
     """Convert an image URI relative to the Doorstop document into a URI relative to the current page.
 
     Sphinx resolves relative image URIs against the directory of the page that contains them. URLs and ``data:``
     URIs are returned unchanged. If no relative path exists (the Doorstop tree is on another Windows drive), the
     absolute path is returned, which Sphinx also accepts.
+
+    Parameters
+    ----------
+    img
+        Image node parsed from the text of a Doorstop item, in the docutils document that the item text was
+        parsed into. Its ``uri`` is the image path exactly as written in the item text, relative to the Doorstop
+        document directory (for example ``./assets/diagram.png``).
+    doc_dir
+        Directory of the Doorstop document the item belongs to, i.e. the directory that holds the document's
+        ``.doorstop.yml`` and its ``assets`` directory (``doorstop.Document.path``).
+    page_dir
+        Directory of the Sphinx page (source file, e.g. ``sub/page.rst``) that contains the ``doorstop``
+        directive and so the image.
+
+    Returns
+    -------
+    uri
+        The new image URI: relative to ``page_dir``, absolute if no relative path exists, or the original URI for
+        URLs and ``data:`` URIs.
     """
     asset_uri = img["uri"]
 

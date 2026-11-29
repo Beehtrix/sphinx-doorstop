@@ -9,7 +9,9 @@ from docutils import nodes
 from helpers import item_anchor
 from sphinx.testing.util import SphinxTestApp
 
-from sphinx_doorstop.directives import doorstop_document_relative_path_to_page_relative_path
+from sphinx_doorstop.directives import (
+    doorstop_document_relative_path_to_page_relative_path,
+)
 
 pytestmark = pytest.mark.sphinx("html", testroot="images", freshenv=True)
 
@@ -34,7 +36,11 @@ SAME_FILE_NAME = [
 
 def item_image_src(html: str, uid: str) -> str:
     """Return the ``src`` of the first image in the section of item ``uid``."""
-    match = re.search(rf'<section id="{item_anchor(uid)}">.*?<img [^>]*\bsrc="([^"]+)"', html, re.DOTALL)
+    match = re.search(
+        rf'<section id="{item_anchor(uid)}">.*?<img [^>]*\bsrc="([^"]+)"',
+        html,
+        re.DOTALL,
+    )
     assert match, f"No image found for {uid}"
     return match.group(1)
 

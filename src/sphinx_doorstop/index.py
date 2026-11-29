@@ -1,3 +1,5 @@
+"""Index of Doorstop items. Not implemented yet, the draft below is commented out."""
+
 # class ItemIndex(Index):
 #     name = "doorstopitem"
 #     localname = "Doorstop items"
