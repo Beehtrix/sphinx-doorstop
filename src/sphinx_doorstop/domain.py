@@ -1,6 +1,7 @@
 """The ``doorstop`` Sphinx domain, which keeps track of included Doorstop documents and items."""
 
-from typing import TYPE_CHECKING, ClassVar, override
+from collections.abc import Set as AbstractSet
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from docutils.parsers.rst import Directive
 from sphinx.domains import Domain
@@ -93,3 +94,9 @@ class SphinxDoorstopDomain(Domain):
     def clear_doc(self, docname: str) -> None:
         self.data["items"] = [item for item in self.data["items"] if item.sphinx_doc_name != docname]
         self.data["documents"] = [doc for doc in self.data["documents"] if doc.sphinx_doc_name != docname]
+
+    @override
+    def merge_domaindata(self, docnames: AbstractSet[str], otherdata: dict[str, Any]) -> None:
+        # The data of a parallel read process also holds the entries of pages read before; only take the new pages
+        for key in ("items", "documents"):
+            self.data[key].extend(entry for entry in otherdata[key] if entry.sphinx_doc_name in docnames)

@@ -19,14 +19,19 @@ def test_domain_data_can_be_merged_when_parallel_read_is_allowed(
         pytest.skip("Extension does not declare parallel read safety")
 
     domain = doorstop_domain(app)
-    # Simulate the data a sub process would return after reading the 'requirements' document
+    uids = sorted(item.uid for item in domain.get_items())
+    prefixes = sorted(doc.prefix for doc in domain.get_documents())
+    assert "REQ001" in uids  # the 'requirements' page contributes entries, so the merge has something to restore
+
+    # Simulate the data a sub process would return after reading the 'requirements' page: it also holds the
+    # entries of the other pages, which must not be merged again
     subprocess_data = {key: copy.copy(value) for key, value in domain.data.items()}
     domain.clear_doc("requirements")
 
     domain.merge_domaindata({"requirements"}, subprocess_data)
 
-    assert sorted(item.uid for item in domain.get_items()) == ["REQ001", "REQ002"]
-    assert [doc.prefix for doc in domain.get_documents()] == ["REQ"]
+    assert sorted(item.uid for item in domain.get_items()) == uids
+    assert sorted(doc.prefix for doc in domain.get_documents()) == prefixes
 
 
 @pytest.mark.skipif(not parallel_available, reason="Sphinx only reads in parallel on POSIX")
