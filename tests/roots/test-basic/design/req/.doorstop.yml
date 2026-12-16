@@ -1,0 +1,11 @@
+settings:
+  digits: 3
+  itemformat: markdown
+  prefix: REQ
+  sep: ''
+attributes:
+  defaults:
+    doc:
+      title: Requirements
+  publish:
+    - verification_method

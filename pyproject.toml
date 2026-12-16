@@ -65,26 +65,62 @@ type = [
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.pytest]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 119
+
+[tool.ruff.lint]
+extend-select = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Test names describe the tests, so docstrings are optional there, but the ones that exist must follow the style
+"tests/**" = ["D1"]
+
 [tool.tox]
 requires = ["tox>=4", "tox-uv-bare>=1"]
-env_list = [{ product = [["3.13", "3.14", "3.15"], ["test", "type"]] }, "style", "security"]
+env_list = [{ product = [["3.13", "3.14", "3.15"], ["test", "type"]] }, "style", "security", "docs"]
 
 [tool.tox.env_run_base]
 runner = "uv-venv-lock-runner"
 dependency_groups = [
   { replace = "if", condition = "factor.test", then = "test", extend = true },
-  { replace = "if", condition = "factor.type", then = "type", extend = true },
+  { replace = "if", condition = "factor.type", then = ["type", "test"], extend = true },
 ]
 commands = [
   { replace = "if", condition = "factor.test", then = [["pytest"]], extend = true },
-  { replace = "if", condition = "factor.type", then = [["ty", "check", "{posargs:src}"]], extend = true },
+  { replace = "if", condition = "factor.type", then = [["ty", "check", { replace = "posargs", default = ["src", "tests"], extend = true }]], extend = true },
 ]
 
 [tool.tox.env.style]
 runner = "uv-venv-lock-runner"
 description = "run style checking via ruff"
 dependency_groups = ["style"]
-commands = [["ruff", "check", "{posargs:src}"], ["check-dependencies", "--verbose", "{posargs:src}"]]
+commands = [
+  ["ruff", "check", { replace = "posargs", default = ["src", "tests"], extend = true }],
+  ["ruff", "format", "--check", { replace = "posargs", default = ["src", "tests"], extend = true }],
+  ["check-dependencies", "--verbose", "{posargs:src}"],
+]
+
+[tool.tox.env.docs]
+runner = "uv-venv-lock-runner"
+description = "build the documentation, treating warnings as errors"
+commands = [
+  [
+    "sphinx-build",
+    "--fail-on-warning",
+    "--keep-going",
+    "--fresh-env",
+    "--builder",
+    "html",
+    "docs/source",
+    "{env_tmp_dir}/html",
+  ],
+]
 
 [tool.tox.env.security]
 runner = "uv-venv-lock-runner"

@@ -23,7 +23,7 @@ Added
 * Initial version
 * Include Doorstop items
     * With review status and published attributes as field list
-* Reference Doorstop items with ``:ref:`<uid>``` (or markdown syntax
+* Reference Doorstop items with ``:any:`<uid>``` (or Markdown syntax
   ``[<uid>](<uid>.md)`` inside the items themselves).
 
 .. _Keep a Changelog: https://keepachangelog.com/en/1.1.0/

@@ -1,3 +1,5 @@
+"""Sphinx extension to include Doorstop documents and items in a Sphinx build."""
+
 from pathlib import Path
 
 from sphinx.application import Sphinx
@@ -8,6 +10,18 @@ from sphinx_doorstop.domain import SphinxDoorstopDomain
 
 
 def setup(app: Sphinx) -> ExtensionMetadata:
+    """Register the configuration values and the ``doorstop`` domain with Sphinx.
+
+    Parameters
+    ----------
+    app
+        The Sphinx application that loads the extension.
+
+    Returns
+    -------
+    metadata
+        Extension metadata: the version and whether parallel reading and writing are safe.
+    """
     app.add_config_value(
         "doorstop_root",
         default=".",
@@ -22,7 +36,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
         types=[dict],
         description=(
             "Dictionary to map custom attribute names to publish names. If omitted, names will be capitalized and "
-            "separators such as '-' and '_' will be replaced by spaces. Set to ``{}`` to turn of the default "
+            "separators such as '-' and '_' will be replaced by spaces. Set to ``{}`` to turn off the default "
             "formatter."
         ),
     )
