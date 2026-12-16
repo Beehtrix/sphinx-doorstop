@@ -12,7 +12,7 @@ Features and roadmap
     * - Reference Doorstop items
       - ☑ Done
     * - Include item assets
-      - ☐ Todo
+      - ☑ Done
     * - Include review status
       - ☑ Done
     * - Include published attributes
@@ -28,7 +28,7 @@ Features and roadmap
     * - Visualize traceability for one item
       - ☐ Todo
     * - Allow parallel builds (implement domain data merge)
-      - ☐ Todo
+      - ☑ Done
     * - Optionally validate the Doorstop tree before the build (configuration
         value)
       - ☐ Todo

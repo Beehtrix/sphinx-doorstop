@@ -32,7 +32,6 @@ class SphinxDoorstopDomain(Domain):
         "ref": "Doorstop item or document %(target)s not found",
     }
     directives: ClassVar[dict[str, type[Directive]]] = {"document": SphinxDoorstopDocumentDirective}
-    # indices: ClassVar[list[type[Index]]] = [ItemIndex]
     initial_data: ClassVar[dict[str, list[SphinxDoorstopItem] | list[SphinxDoorstopDocument]]] = {
         "items": [],  # object list
         "documents": [],  # object list

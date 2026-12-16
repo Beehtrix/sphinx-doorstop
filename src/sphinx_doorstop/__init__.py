@@ -36,7 +36,7 @@ def setup(app: Sphinx) -> ExtensionMetadata:
         types=[dict],
         description=(
             "Dictionary to map custom attribute names to publish names. If omitted, names will be capitalized and "
-            "separators such as '-' and '_' will be replaced by spaces. Set to ``{}`` to turn of the default "
+            "separators such as '-' and '_' will be replaced by spaces. Set to ``{}`` to turn off the default "
             "formatter."
         ),
     )
