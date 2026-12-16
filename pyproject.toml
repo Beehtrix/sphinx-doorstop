@@ -55,7 +55,7 @@ test = [
 ]
 test-runner = [
   "tox>=4.67.15",
-  "tox-uv>=1.37.9",
+  "tox-uv-bare>=1.37.9",
 ]
 type = [
   "ty>=0.0.107",

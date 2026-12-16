@@ -9,11 +9,19 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+[ab][0-9]+"
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: pypi
     permissions:
+      contents: read
+      # Needed for trusted publishing to PyPI
       id-token: write
     steps:
       - name: Checkout
@@ -22,6 +30,13 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: false
+      - name: Check that the tag matches the package version
+        run: |
+          version="$(uv version --short)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
       - name: Build
         run: uv build
       - name: Add release artifacts
