@@ -219,12 +219,11 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         domain.add_item(doorstop_item)
         section = nodes.section(ids=[doorstop_item.anchor], names=[item.header])
 
-        # Add heading and hyperlink target
+        # Add heading
         heading = item.header
         if "numbered" in self.options:
             heading = f"{item.level} {heading}"
         section += nodes.title(heading, heading)
-        section += nodes.target("", "", ids=[doorstop_item.anchor])
 
         # Add default and custom attributes (if present) to section
         fields = nodes.field_list()
@@ -241,11 +240,23 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             settings=self.state.document.settings,
         )
 
-        markdown_parser.parse(doorstop_item.source.text, docutils_doc)
+        # Parse the item text below a synthetic level 1 heading, so MyST does not warn that the text starts
+        # below H1. The item header is already the section title, so the synthetic heading is dropped below.
+        markdown_parser.parse(f"# item\n\n{doorstop_item.source.text}", docutils_doc)
         self.convert_item_links_to_cross_references(docutils_doc)
 
-        # Add all parsed nodes from the markdown contents directly to the section
-        for child in docutils_doc.children:
+        # Scope the ids generated while parsing the item text to this item, so headings with the same text in
+        # different items do not produce duplicate HTML ids.
+        for node in docutils_doc.findall(nodes.Element):
+            if node["ids"]:
+                node["ids"] = [f"{doorstop_item.anchor}-{id_}" for id_ in node["ids"]]
+
+        # Drop the synthetic heading section and add all parsed nodes from the markdown contents directly to
+        # the section
+        children = list(docutils_doc.children)
+        if len(children) == 1 and isinstance(children[0], nodes.section):
+            children = list(children[0].children[1:])
+        for child in children:
             section += child
 
         # Update the URI for all included images that use the assets directory
@@ -280,11 +291,9 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         doc = sphinx_doorstop_document.source
         document_level_section = nodes.section(ids=[sphinx_doorstop_document.anchor], names=[doc.prefix])
         document_title = get_document_title(doc)
-        target_node = nodes.target("", "", ids=[sphinx_doorstop_document.anchor])
         title_node = nodes.title(document_title, document_title)
 
         document_level_section += title_node
-        document_level_section += target_node
 
         # Nest every active item (Doorstop does not return inactive items) in the closest preceding item with a
         # smaller depth, or in the document section if there is none. The stack holds the open sections by depth.
