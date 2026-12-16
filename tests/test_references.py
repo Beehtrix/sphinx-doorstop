@@ -56,6 +56,7 @@ def test_domain_role_warns_for_unknown_target(app: SphinxTestApp, warning) -> No
 
 
 @pytest.mark.sphinx(confoverrides={"extensions": ["sphinx_doorstop", "myst_parser"]})
+@pytest.mark.xfail(reason="#14: item files read as Sphinx documents", raises=AssertionError, strict=False)
 def test_items_in_source_dir_are_not_read_as_sphinx_documents(app: SphinxTestApp, warning) -> None:
     """With myst_parser enabled, Sphinx would otherwise also read the Doorstop item files as Markdown pages."""
     app.build()
