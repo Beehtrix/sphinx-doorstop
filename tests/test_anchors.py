@@ -97,18 +97,41 @@ def test_heading_anchor_is_scoped_to_item(
     assert section.parent is find_section(doctree, parent_anchor)
 
 
-@pytest.mark.xfail(reason="#12: duplicate HTML IDs", raises=AssertionError, strict=False)
 def test_html_ids_are_unique_with_repeated_headings(app: SphinxTestApp) -> None:
     app.build()
     html = (app.outdir / "requirements.html").read_text(encoding="utf-8")
     assert [id_ for id_ in duplicate_html_ids(html) if "rationale" in id_ or "notes" in id_] == []
 
 
-@pytest.mark.xfail(reason="#11: myst.header warning for sub headings", raises=AssertionError, strict=False)
 def test_headings_in_item_text_do_not_warn(app: SphinxTestApp, warning) -> None:
     """Item text is parsed separately, MyST should not warn that its first heading is not a level 1 heading."""
     app.build()
     assert "myst.header" not in warning.getvalue()
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+def test_level_one_heading_in_item_does_not_leave_synthetic_heading(app: SphinxTestApp, parser: str) -> None:
+    """A second level 1 heading in item text does not leave the synthetic ``item`` section on the page."""
+    app.build()
+    doctree: nodes.document = app.env.get_doctree("requirements")
+    item_section = find_section(doctree, item_anchor("REQ004"))
+
+    assert "item" not in [section_title(section) for section in item_section.findall(nodes.section)]
+    assert (
+        section_title(find_section(doctree, heading_anchor("REQ004", "another-top-heading"))) == "Another top heading"
+    )
+    assert "More text." in item_section.astext()
+
+
+@pytest.mark.parametrize("parser", PARSERS)
+def test_link_to_target_in_same_item_uses_scoped_anchor(app: SphinxTestApp, parser: str) -> None:
+    """A link to an explicit target in the same item resolves to the scoped target id."""
+    app.build()
+    html = (app.outdir / "requirements.html").read_text(encoding="utf-8")
+
+    assert f'id="{item_anchor("REQ005")}-my-target"' in html
+    assert f'href="#{item_anchor("REQ005")}-my-target"' in html
+    assert 'href="#my-target"' not in html
 
 
 @FUTURE

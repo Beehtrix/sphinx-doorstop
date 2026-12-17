@@ -187,6 +187,32 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
             )
             reference.replace_self(cross_reference)
 
+    def scope_item_ids_and_references(self, docutils_doc: nodes.document, anchor: str) -> None:
+        """Prefix the ids generated while parsing item text with the item's anchor.
+
+        Rewrite references in the same item text that point to those ids, so links to headings and targets in
+        the item keep working.
+
+        Parameters
+        ----------
+        docutils_doc
+            Docutils document that the text of one item was parsed into. Changed in place.
+        anchor
+            Anchor of the item's section, e.g. ``doorstop-item-REQ001``.
+        """
+        id_map = {id_: f"{anchor}-{id_}" for node in docutils_doc.findall(nodes.Element) for id_ in node["ids"]}
+        for node in docutils_doc.findall(nodes.Element):
+            if node["ids"]:
+                node["ids"] = [id_map[id_] for id_ in node["ids"]]
+            if (refid := node.get("refid")) in id_map:
+                node["refid"] = id_map[refid]
+            if node.get("refuri", "").startswith("#"):
+                fragment = node["refuri"][1:]
+                if fragment in id_map:
+                    node["refuri"] = f"#{id_map[fragment]}"
+            if "backrefs" in node:
+                node["backrefs"] = [id_map.get(id_, id_) for id_ in node["backrefs"]]
+
     def create_item_section(
         self,
         item: doorstop.Item,
@@ -246,16 +272,14 @@ class SphinxDoorstopDocumentDirective(SphinxDirective):
         self.convert_item_links_to_cross_references(docutils_doc)
 
         # Scope the ids generated while parsing the item text to this item, so headings with the same text in
-        # different items do not produce duplicate HTML ids.
-        for node in docutils_doc.findall(nodes.Element):
-            if node["ids"]:
-                node["ids"] = [f"{doorstop_item.anchor}-{id_}" for id_ in node["ids"]]
+        # different items do not produce duplicate HTML ids. References to those ids get the same prefix.
+        self.scope_item_ids_and_references(docutils_doc, doorstop_item.anchor)
 
         # Drop the synthetic heading section and add all parsed nodes from the markdown contents directly to
-        # the section
+        # the section. Keep sections after the synthetic section, e.g. from another level 1 heading.
         children = list(docutils_doc.children)
-        if len(children) == 1 and isinstance(children[0], nodes.section):
-            children = list(children[0].children[1:])
+        if children and isinstance(children[0], nodes.section):
+            children = list(children[0].children[1:]) + children[1:]
         for child in children:
             section += child
 

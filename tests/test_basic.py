@@ -74,7 +74,6 @@ def test_items_and_documents_are_registered_in_domain(app: SphinxTestApp) -> Non
     ]
 
 
-@pytest.mark.xfail(reason="#12: duplicate HTML IDs", raises=AssertionError, strict=False)
 def test_html_ids_are_unique(app: SphinxTestApp) -> None:
     app.build()
     html = (app.outdir / "index.html").read_text(encoding="utf-8")
